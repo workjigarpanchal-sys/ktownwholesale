@@ -25,7 +25,7 @@ export function LegalPage({ site, docKey, onNavigate }: LegalPageProps) {
       <div className="mx-auto max-w-4xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold text-[#0b2131]">Policy Not Available</h1>
         <p className="mt-2 text-sm text-slate-600">
-          This policy document can be configured in the Admin Portal under Legal Policies.
+          This policy document is currently being updated. Please contact our Knoxville warehouse for details.
         </p>
       </div>
     );

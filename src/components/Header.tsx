@@ -13,7 +13,7 @@ export type AppRoute =
   | '/privacy-policy'
   | '/terms'
   | '/cookie-policy'
-  | '/admin';
+  | '/ktownadmin';
 
 interface HeaderProps {
   currentPath: AppRoute;
@@ -85,7 +85,7 @@ export function Header({ currentPath, general, onNavigate }: HeaderProps) {
 
         {/* Zone 3: Compact Inquiry List trigger (when populated) + 1 primary action */}
         <div className="flex shrink-0 items-center gap-2">
-          {currentPath !== '/admin' && totalItems > 0 && (
+          {currentPath !== '/ktownadmin' && totalItems > 0 && (
             <button
               type="button"
               onClick={() => setIsOpen(true)}
@@ -97,17 +97,6 @@ export function Header({ currentPath, general, onNavigate }: HeaderProps) {
               <span className="font-mono tabular-nums text-[#0077e6]">({totalItems})</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => handleLink('/admin')}
-            className={`hidden shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors md:inline-flex ${
-              currentPath === '/admin'
-                ? 'bg-[#0077e6] text-white'
-                : 'bg-[#0b2131] text-white hover:bg-[#133248]'
-            }`}
-          >
-            Admin Portal
-          </button>
 
           <button
             type="button"
@@ -145,13 +134,6 @@ export function Header({ currentPath, general, onNavigate }: HeaderProps) {
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => handleLink('/admin')}
-              className="mt-2 flex min-h-[44px] items-center justify-center rounded-lg bg-[#0b2131] px-4 text-sm font-medium text-white hover:bg-[#133248]"
-            >
-              Admin Portal
-            </button>
           </div>
         </nav>
       )}

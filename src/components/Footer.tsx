@@ -50,7 +50,6 @@ export function Footer({ site, onNavigate }: FooterProps) {
                 { label: 'About Us', path: '/about' as AppRoute },
                 { label: 'Our Team', path: '/team' as AppRoute },
                 { label: 'Contact & Map', path: '/contact' as AppRoute },
-                { label: 'Admin Portal', path: '/admin' as AppRoute },
               ].map((link) => (
                 <li key={link.path}>
                   <button

@@ -34,7 +34,7 @@ function parseLocation(): {
     '/privacy-policy',
     '/terms',
     '/cookie-policy',
-    '/admin',
+    '/ktownadmin',
   ];
   const path: AppRoute = validRoutes.includes(rawPath as AppRoute)
     ? (rawPath as AppRoute)
@@ -64,7 +64,7 @@ function syncSeoHead(site: SiteData, currentPath: AppRoute) {
     '/privacy-policy': `Privacy Policy – ${site.general.businessName}`,
     '/terms': `Terms & Conditions – ${site.general.businessName}`,
     '/cookie-policy': `Cookie Policy – ${site.general.businessName}`,
-    '/admin': `Admin Portal – ${site.general.businessName}`,
+    '/ktownadmin': `Management – ${site.general.businessName}`,
   };
   document.title = pageTitleMap[currentPath] || baseTitle;
 
@@ -72,6 +72,15 @@ function syncSeoHead(site: SiteData, currentPath: AppRoute) {
     const el = document.querySelector(selector);
     if (el && content) el.setAttribute('content', content);
   };
+
+  let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+  if (!robotsMeta) {
+    robotsMeta = document.createElement('meta');
+    robotsMeta.name = 'robots';
+    document.head.appendChild(robotsMeta);
+  }
+  robotsMeta.content =
+    currentPath === '/ktownadmin' ? 'noindex, nofollow, noarchive' : 'index, follow';
 
   setMeta('meta[name="description"]', site.seo.metaDescription);
   setMeta('meta[name="keywords"]', site.seo.keywords);
@@ -220,7 +229,7 @@ export default function App() {
         <AgeVerificationModal
           logoUrl={site.general.logoUrl}
           businessName={site.general.businessName}
-          skip={routeState.path === '/admin'}
+          skip={routeState.path === '/ktownadmin'}
         />
 
         {quotaExceeded && (
@@ -240,7 +249,7 @@ export default function App() {
           </div>
         )}
 
-        {routeState.path !== '/admin' && (
+        {routeState.path !== '/ktownadmin' && (
           <AnnouncementBar announcement={site.announcement} onNavigate={navigate} />
         )}
 
@@ -287,7 +296,7 @@ export default function App() {
           {routeState.path === '/cookie-policy' && (
             <LegalPage site={site} docKey="cookiePolicy" onNavigate={navigate} />
           )}
-          {routeState.path === '/admin' && (
+          {routeState.path === '/ktownadmin' && (
             <AdminPage
               site={site}
               onSiteUpdated={setSite}
@@ -297,7 +306,7 @@ export default function App() {
           )}
         </main>
 
-        {routeState.path !== '/admin' && (
+        {routeState.path !== '/ktownadmin' && (
           <Footer site={site} onNavigate={navigate} />
         )}
 

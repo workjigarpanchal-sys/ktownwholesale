@@ -550,8 +550,7 @@ export function VideoSlider({
                     {activeModalSlide.title}
                   </h4>
                   <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-300">
-                    No video file or link has been attached to this slide yet. Upload an MP4, WebM, or MOV video (or paste a YouTube / Vimeo link) in{' '}
-                    <span className="font-semibold text-white">Admin Portal &rarr; Home Sliders</span>.
+                    Video preview is not available for this slide yet. Please check back soon for warehouse highlights.
                   </p>
                 </div>
               )}

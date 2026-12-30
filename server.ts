@@ -111,8 +111,13 @@ function readStore(): StoreFile {
 
 function writeStore(store: StoreFile): void {
   const tmpPath = `${STORE_PATH}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf8');
+  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, STORE_PATH);
+  try {
+    fs.chmodSync(STORE_PATH, 0o600);
+  } catch {
+    // ignore chmod restrictions on virtual filesystems
+  }
 }
 
 let store: StoreFile = readStore();
@@ -147,6 +152,7 @@ function safeEqualString(a: string, b: string): boolean {
 }
 
 function verifyPassword(input: string): boolean {
+  if (typeof input !== 'string' || input.length === 0 || input.length > 128) return false;
   const envPass = getEnvPasscode();
   if (envPass.length > 0) {
     return safeEqualString(input, envPass);
@@ -156,13 +162,25 @@ function verifyPassword(input: string): boolean {
   return safeEqualString(derived, store.adminCredential.hash);
 }
 
-// In-memory Bearer token sessions (8-hour TTL)
+// In-memory Bearer token sessions (8-hour TTL, bounded count)
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const MAX_SESSIONS = 10;
+const MAX_INQUIRIES = 500;
+const MAX_UPLOAD_FILES = 300;
 const sessions = new Map<string, number>();
 
 function createSession(): string {
+  const now = Date.now();
+  for (const [k, exp] of sessions) {
+    if (now > exp) sessions.delete(k);
+  }
+  while (sessions.size >= MAX_SESSIONS) {
+    const oldest = sessions.keys().next().value;
+    if (!oldest) break;
+    sessions.delete(oldest);
+  }
   const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, Date.now() + SESSION_TTL_MS);
+  sessions.set(token, now + SESSION_TTL_MS);
   return token;
 }
 
@@ -170,7 +188,7 @@ function extractBearerToken(req: Request): string | null {
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith('Bearer ')) return null;
   const token = auth.slice(7).trim();
-  return token.length > 0 ? token : null;
+  return token.length > 0 && token.length <= 128 ? token : null;
 }
 
 function isAuthenticated(req: Request): boolean {
@@ -193,7 +211,31 @@ function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
-// Simple in-memory rate limiter
+function verifySameOrigin(req: Request, res: Response, next: NextFunction): void {
+  const originHeader = req.headers.origin;
+  if (!originHeader || typeof originHeader !== 'string') {
+    next();
+    return;
+  }
+  try {
+    const originHost = new URL(originHeader).host.toLowerCase();
+    const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const envUrl = (process.env.APP_URL || '').trim();
+    const envHost = /^https?:\/\//i.test(envUrl) ? new URL(envUrl).host.toLowerCase() : '';
+    if (originHost && (originHost === expectedHost || (envHost && originHost === envHost))) {
+      next();
+      return;
+    }
+  } catch {
+    // fall through to reject malformed origin
+  }
+  res.status(403).json({ error: 'Cross-origin request blocked.' });
+}
+
+// Simple in-memory rate limiter with periodic cleanup
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
   const now = Date.now();
@@ -207,15 +249,31 @@ function checkRateLimit(key: string, maxRequests: number, windowMs: number): boo
   return true;
 }
 
+const cleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [k, exp] of sessions) {
+    if (now > exp) sessions.delete(k);
+  }
+  for (const [k, bucket] of rateBuckets) {
+    if (now > bucket.resetAt) rateBuckets.delete(k);
+  }
+}, 10 * 60 * 1000);
+cleanupTimer.unref();
+
 function sanitizeText(val: unknown, maxLen: number): string {
   if (typeof val !== 'string') return '';
-  return val.trim().slice(0, maxLen);
+  return val.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, maxLen);
+}
+
+function sanitizeSingleLine(val: unknown, maxLen: number): string {
+  return sanitizeText(val, maxLen).replace(/[\r\n]+/g, ' ').trim();
 }
 
 function sanitizeSafeUrl(val: unknown): string {
   if (typeof val !== 'string') return '';
   const trimmed = val.trim().slice(0, 500);
   if (!trimmed) return '';
+  if (/[\u0000-\u001f\u007f\\]/.test(trimmed)) return '';
   if (trimmed.startsWith('/')) {
     if (trimmed.startsWith('//')) return '';
     return trimmed;
@@ -228,6 +286,15 @@ function sanitizeSafeUrl(val: unknown): string {
     return '';
   } catch {
     return '';
+  }
+}
+
+function ensureUploadCapacity(): boolean {
+  try {
+    const files = fs.readdirSync(UPLOAD_DIR);
+    return files.length < MAX_UPLOAD_FILES;
+  } catch {
+    return true;
   }
 }
 
@@ -289,10 +356,34 @@ async function startServer() {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  // Security headers
-  app.use((_req, res, next) => {
+  // Security headers (iframe-friendly for preview environment)
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Content-Security-Policy', "object-src 'none'; base-uri 'self'; form-action 'self';");
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    if (req.path === '/ktownadmin' || req.path.startsWith('/ktownadmin/')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
+    }
+    next();
+  });
+
+  // Admin API hardening: disable caching, indexing, and cross-origin mutations
+  app.use('/api/admin', (req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      verifySameOrigin(req, res, next);
+      return;
+    }
     next();
   });
 
@@ -307,10 +398,20 @@ async function startServer() {
   );
   app.use(express.json({ limit: '512kb' }));
 
+  const UPLOAD_MIME_MAP: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    webp: 'image/webp',
+    mp4: 'video/mp4',
+    webm: 'video/webm',
+    mov: 'video/quicktime',
+  };
+
   // Serve validated uploaded images and videos safely
   app.get('/uploads/:filename', (req, res) => {
     const rawName = String(req.params.filename || '');
-    if (!/^[a-f0-9-]+\.(png|jpg|webp|mp4|webm|mov)$/i.test(rawName)) {
+    const extMatch = /^[a-f0-9-]+\.(png|jpg|webp|mp4|webm|mov)$/i.exec(rawName);
+    if (!extMatch) {
       res.status(400).end();
       return;
     }
@@ -319,6 +420,10 @@ async function startServer() {
       res.status(404).end();
       return;
     }
+    const mime = UPLOAD_MIME_MAP[extMatch[1].toLowerCase()];
+    if (mime) res.setHeader('Content-Type', mime);
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
     res.sendFile(resolved);
   });
@@ -336,15 +441,15 @@ async function startServer() {
       res.status(429).json({ error: 'Too many inquiries submitted. Please try again in a few minutes.' });
       return;
     }
-    const body = req.body ?? {};
-    const name = sanitizeText(body.name, 120);
-    const businessName = sanitizeText(body.businessName, 140);
-    const email = sanitizeText(body.email, 160);
-    const phone = sanitizeText(body.phone, 40);
-    const inquiryType = sanitizeText(body.inquiryType, 80) || 'General Wholesale Inquiry';
-    const productRef = sanitizeText(body.productRef, 160);
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const name = sanitizeSingleLine(body.name, 120);
+    const businessName = sanitizeSingleLine(body.businessName, 140);
+    const email = sanitizeSingleLine(body.email, 160);
+    const phone = sanitizeSingleLine(body.phone, 40);
+    const inquiryType = sanitizeSingleLine(body.inquiryType, 80) || 'General Wholesale Inquiry';
+    const productRef = sanitizeSingleLine(body.productRef, 160);
     const message = sanitizeText(body.message, 2000);
-    const ageConfirmed = Boolean(body.ageConfirmed);
+    const ageConfirmed = body.ageConfirmed === true;
 
     if (!name || !email || !message) {
       res.status(400).json({ error: 'Name, email, and message are required.' });
@@ -374,6 +479,9 @@ async function startServer() {
     };
 
     store.inquiries.unshift(inquiry);
+    if (store.inquiries.length > MAX_INQUIRIES) {
+      store.inquiries = store.inquiries.slice(0, MAX_INQUIRIES);
+    }
     writeStore(store);
 
     res.status(201).json({ ok: true, id: inquiry.id });
@@ -383,6 +491,11 @@ async function startServer() {
   // Admin Auth API
   // -------------------------------------------------------------------------
   app.get('/api/admin/status', (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`status:${ip}`, 60, 60 * 1000)) {
+      res.status(429).json({ error: 'Too many requests. Please slow down.' });
+      return;
+    }
     res.json({
       configured: isAdminConfigured(),
       usingEnvPasscode: isUsingEnvPasscode(),
@@ -392,7 +505,7 @@ async function startServer() {
 
   app.post('/api/admin/setup', (req, res) => {
     const ip = req.ip || 'unknown';
-    if (!checkRateLimit(`setup:${ip}`, 10, 15 * 60 * 1000)) {
+    if (!checkRateLimit(`setup:${ip}`, 6, 15 * 60 * 1000)) {
       res.status(429).json({ error: 'Too many setup attempts. Please wait and retry.' });
       return;
     }
@@ -401,22 +514,23 @@ async function startServer() {
       return;
     }
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (password.length < 8 || password.length > 128) {
-      res.status(400).json({ error: 'Choose an admin password between 8 and 128 characters.' });
+    if (password.length < 10 || password.length > 128) {
+      res.status(400).json({ error: 'Choose an admin password between 10 and 128 characters.' });
       return;
     }
     const { salt, hash } = hashPassword(password);
     store.adminCredential = { salt, hash, createdAt: new Date().toISOString() };
     writeStore(store);
 
+    sessions.clear();
     const token = createSession();
     res.status(201).json({ token, configured: true, usingEnvPasscode: false });
   });
 
   app.post('/api/admin/login', (req, res) => {
     const ip = req.ip || 'unknown';
-    if (!checkRateLimit(`login:${ip}`, 15, 10 * 60 * 1000)) {
-      res.status(429).json({ error: 'Too many sign-in attempts. Please wait before trying again.' });
+    if (!checkRateLimit(`login:${ip}`, 8, 15 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many sign-in attempts. Please wait 15 minutes before trying again.' });
       return;
     }
     if (!isAdminConfigured()) {
@@ -424,7 +538,7 @@ async function startServer() {
       return;
     }
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (!password || !verifyPassword(password)) {
+    if (!password || password.length > 128 || !verifyPassword(password)) {
       res.status(401).json({ error: 'Incorrect admin password.' });
       return;
     }
@@ -439,6 +553,11 @@ async function startServer() {
   });
 
   app.post('/api/admin/change-password', requireAdmin, (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`changepw:${ip}`, 6, 15 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many password change attempts. Please wait and retry.' });
+      return;
+    }
     if (isUsingEnvPasscode()) {
       res.status(400).json({
         error: 'Password is managed via the ADMIN_PASSCODE environment secret. Update it in Secrets settings.',
@@ -451,13 +570,15 @@ async function startServer() {
       res.status(401).json({ error: 'Current password is incorrect.' });
       return;
     }
-    if (newPassword.length < 8 || newPassword.length > 128) {
-      res.status(400).json({ error: 'New password must be between 8 and 128 characters.' });
+    if (newPassword.length < 10 || newPassword.length > 128) {
+      res.status(400).json({ error: 'New password must be between 10 and 128 characters.' });
       return;
     }
     const { salt, hash } = hashPassword(newPassword);
     store.adminCredential = { salt, hash, createdAt: new Date().toISOString() };
     writeStore(store);
+    // Invalidate all existing sessions after password change
+    sessions.clear();
     res.json({ ok: true });
   });
 
@@ -1040,8 +1161,17 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Image Upload (strict magic-byte check + size limit + path confinement)
+  // Image Upload (strict magic-byte check + size limit + path confinement + rate limit)
   app.post('/api/admin/upload', requireAdmin, (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`upload:${ip}`, 30, 10 * 60 * 1000)) {
+      res.status(429).json({ error: 'Upload limit reached. Please wait a few minutes.' });
+      return;
+    }
+    if (!ensureUploadCapacity()) {
+      res.status(507).json({ error: 'Upload storage capacity reached.' });
+      return;
+    }
     const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
     const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
     if (!match) {
@@ -1098,8 +1228,17 @@ async function startServer() {
     res.status(201).json({ url: `/uploads/${fileName}` });
   });
 
-  // Video Upload (strict container magic-byte check + 25 MB limit + path confinement)
+  // Video Upload (strict container magic-byte check + 25 MB limit + path confinement + rate limit)
   app.post('/api/admin/upload-video', requireAdmin, (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`upload:${ip}`, 30, 10 * 60 * 1000)) {
+      res.status(429).json({ error: 'Upload limit reached. Please wait a few minutes.' });
+      return;
+    }
+    if (!ensureUploadCapacity()) {
+      res.status(507).json({ error: 'Upload storage capacity reached.' });
+      return;
+    }
     const buffer = req.body;
     if (!Buffer.isBuffer(buffer) || buffer.length < 16 || buffer.length > 25 * 1024 * 1024) {
       res.status(400).json({ error: 'Upload a valid MP4, WebM, or MOV video under 25 MB.' });
@@ -1157,14 +1296,18 @@ async function startServer() {
     const envUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
     if (/^https?:\/\//i.test(envUrl)) return envUrl;
     const proto = req.protocol === 'https' ? 'https' : 'http';
-    const host = String(req.headers.host || `localhost:${PORT}`).replace(/[^a-zA-Z0-9.:-]/g, '');
-    return `${proto}://${host}`;
+    const rawHost = String(req.headers.host || `localhost:${PORT}`).split(',')[0].trim();
+    const safeHost = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost)
+      ? rawHost
+      : `localhost:${PORT}`;
+    return `${proto}://${safeHost}`;
   };
 
   app.get('/robots.txt', (req, res) => {
     const origin = getPublicOrigin(req);
+    // Intentionally omit private admin path from robots.txt so it is never advertised
     res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/admin/\nSitemap: ${origin}/sitemap.xml\n`,
+      `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`,
     );
   });
 
@@ -1194,6 +1337,11 @@ async function startServer() {
       .send(
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
       );
+  });
+
+  // Explicit JSON 404 for unknown API paths (avoid returning HTML SPA shell)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found.' });
   });
 
   // -------------------------------------------------------------------------

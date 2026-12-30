@@ -30,6 +30,7 @@ import {
   logoutAdmin,
   changeAdminPassword,
   setAdminToken,
+  setUnauthorizedHandler,
   updateSiteSection,
   createService,
   updateService,
@@ -180,11 +181,22 @@ export function AdminPage({
     };
   }, []);
 
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setInquiries([]);
+      setAuthStatus((prev) => (prev ? { ...prev, authenticated: false } : null));
+      setAuthError('Your admin session has expired. Please sign in again.');
+    });
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, []);
+
   const handleSetup = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (passwordInput.length < 8) {
-      setAuthError('Please choose a password with at least 8 characters.');
+    if (passwordInput.length < 10) {
+      setAuthError('Please choose a strong password with at least 10 characters.');
       return;
     }
     if (passwordInput !== confirmPasswordInput) {
@@ -374,12 +386,19 @@ export function AdminPage({
 
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
+    if (newPass.length < 10) {
+      showToast('New password must be at least 10 characters.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       await changeAdminPassword(currPass, newPass);
       setCurrPass('');
       setNewPass('');
-      showToast('Admin password updated.');
+      setAdminToken(null);
+      setInquiries([]);
+      setAuthStatus((prev) => (prev ? { ...prev, authenticated: false } : null));
+      setAuthError('Password updated. All previous sessions were closed—please sign in with your new password.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not update password.', 'error');
     } finally {
@@ -421,7 +440,7 @@ export function AdminPage({
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {isSetup
-              ? 'First-time setup: create a strong password (8+ characters) to protect your K-Town Wholesale content manager. This setup locks permanently once saved.'
+              ? 'First-time setup: create a strong password (10+ characters) to protect your K-Town Wholesale content manager. This setup locks permanently once saved.'
               : 'Enter your admin password to edit pages, categories, products, contact details, SEO settings, and view inquiries.'}
           </p>
 
@@ -1651,11 +1670,12 @@ export function AdminPage({
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-slate-700">New Password (8+ characters)</label>
+                      <label className="block text-sm font-medium text-slate-700">New Password (10+ characters)</label>
                       <input
                         type="password"
                         required
-                        minLength={8}
+                        minLength={10}
+                        autoComplete="new-password"
                         value={newPass}
                         onChange={(e) => setNewPass(e.target.value)}
                         className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"

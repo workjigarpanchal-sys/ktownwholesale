@@ -36,16 +36,45 @@ export function AnnouncementBar({ announcement, onNavigate }: AnnouncementBarPro
     <div className="relative bg-[#071722] text-white">
       <div className="mx-auto flex max-w-7xl items-center justify-center gap-x-3 gap-y-1 px-10 py-2 text-center text-xs sm:text-[13px]">
         <p className="leading-snug text-slate-100">{announcement.text}</p>
-        {announcement.linkText && announcement.linkUrl && (
-          <button
-            type="button"
-            onClick={() => onNavigate(announcement.linkUrl as AppRoute)}
-            className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#38bdf8] underline-offset-2 hover:text-white hover:underline"
-          >
-            {announcement.linkText}
-            <ArrowRight className="h-3 w-3" />
-          </button>
-        )}
+        {announcement.linkText && announcement.linkUrl && (() => {
+          const rawUrl = announcement.linkUrl.trim();
+          const isInternal = rawUrl.startsWith('/') && !rawUrl.startsWith('//');
+          let isExternal = false;
+          if (!isInternal) {
+            try {
+              const parsed = new URL(rawUrl);
+              isExternal = parsed.protocol === 'https:' || parsed.protocol === 'http:';
+            } catch {
+              isExternal = false;
+            }
+          }
+          if (isInternal) {
+            return (
+              <button
+                type="button"
+                onClick={() => onNavigate(rawUrl as AppRoute)}
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#38bdf8] underline-offset-2 hover:text-white hover:underline"
+              >
+                {announcement.linkText}
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            );
+          }
+          if (isExternal) {
+            return (
+              <a
+                href={rawUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#38bdf8] underline-offset-2 hover:text-white hover:underline"
+              >
+                {announcement.linkText}
+                <ArrowRight className="h-3 w-3" />
+              </a>
+            );
+          }
+          return null;
+        })()}
       </div>
       <button
         type="button"

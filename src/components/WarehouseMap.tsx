@@ -138,9 +138,18 @@ export function WarehouseMap({
   const fallbackLng = Number.isFinite(contact.longitude) ? contact.longitude : -83.9207;
 
   const fullAddress = `${contact.streetAddress}, ${contact.city}, ${contact.state} ${contact.zipCode}`;
-  const directionsUrl =
-    contact.googleMapsUrl ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
+  const fallbackDirections = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
+  let directionsUrl = fallbackDirections;
+  if (contact.googleMapsUrl) {
+    try {
+      const parsed = new URL(contact.googleMapsUrl.trim());
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        directionsUrl = parsed.toString();
+      }
+    } catch {
+      directionsUrl = fallbackDirections;
+    }
+  }
 
   if (!apiKey || quotaExceeded) {
     return (

@@ -10,6 +10,7 @@ import type {
 
 // Keep admin session token strictly in memory (never localStorage/sessionStorage)
 let adminToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 export function setAdminToken(token: string | null): void {
   adminToken = token;
@@ -17,6 +18,23 @@ export function setAdminToken(token: string | null): void {
 
 export function getAdminToken(): string | null {
   return adminToken;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
+function handleUnauthorizedIfNeeded(url: string, status: number): void {
+  if (
+    status === 401 &&
+    url.startsWith('/api/admin/') &&
+    url !== '/api/admin/login' &&
+    url !== '/api/admin/setup' &&
+    url !== '/api/admin/change-password'
+  ) {
+    adminToken = null;
+    unauthorizedHandler?.();
+  }
 }
 
 async function requestJson<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -28,6 +46,7 @@ async function requestJson<T>(url: string, options: RequestInit = {}): Promise<T
     headers.Authorization = `Bearer ${adminToken}`;
   }
   const res = await fetch(url, { ...options, headers });
+  handleUnauthorizedIfNeeded(url, res.status);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`);
@@ -203,6 +222,7 @@ export async function uploadAdminVideo(file: File): Promise<{ url: string }> {
     headers,
     body: file,
   });
+  handleUnauthorizedIfNeeded('/api/admin/upload-video', res.status);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(typeof data?.error === 'string' ? data.error : `Video upload failed (${res.status})`);

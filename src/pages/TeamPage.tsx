@@ -76,7 +76,7 @@ function PortraitFrame({
         {name || (size === 'founder' ? 'Owner & Founder' : 'Team Member')}
       </p>
       <p className="relative z-10 mt-1 text-xs text-slate-300">
-        {size === 'founder' ? 'Upload founder portrait in Admin → Team Page' : role}
+        {role || (size === 'founder' ? 'Owner & Founder' : 'Team Member')}
       </p>
     </div>
   );
@@ -90,7 +90,7 @@ export function TeamPage({ site, onNavigate }: TeamPageProps) {
       <div className="mx-auto max-w-4xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold text-[#0b2131]">Our Team</h1>
         <p className="mt-2 text-sm text-slate-600">
-          Team information can be configured in the Admin Portal under Team Page.
+          Team profiles are currently being updated. Please contact our Knoxville warehouse to reach us.
         </p>
       </div>
     );
