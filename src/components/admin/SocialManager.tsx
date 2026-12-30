@@ -12,6 +12,8 @@ import { updateSiteSection } from '../../api.ts';
 import {
   SOCIAL_PLATFORM_OPTIONS,
   SocialBrandIcon,
+  SocialIconRow,
+  normalizeSocialUrl,
 } from '../SocialIcons.tsx';
 import type {
   SiteData,
@@ -142,8 +144,35 @@ export function SocialManager({
           </label>
         </div>
 
+        <div className="grid gap-3 rounded-xl border border-slate-200 bg-[#f6f8fa] p-4 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Footer Preview
+            </p>
+            <div className="mt-2 rounded-lg bg-[#0b2131] p-3">
+              {draft.showIcons && draft.showInFooter ? (
+                <SocialIconRow social={draft} placement="footer" variant="dark" />
+              ) : (
+                <p className="text-xs text-slate-400">Hidden in Footer</p>
+              )}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Contact Page Preview
+            </p>
+            <div className="mt-2 rounded-lg border border-slate-200 bg-white p-3">
+              {draft.showIcons && draft.showInContact ? (
+                <SocialIconRow social={draft} placement="contact" variant="light" />
+              ) : (
+                <p className="text-xs text-slate-500">Hidden on Contact Page</p>
+              )}
+            </div>
+          </div>
+        </div>
+
         <p className="text-xs text-slate-500">
-          Tip: Only items marked <strong>Visible</strong> with a valid <span className="font-mono">https://</span> URL appear on the public website.
+          Visible icons show on the Footer and Contact Page right away. Paste your profile link (with or without <span className="font-mono">https://</span>) to make each icon clickable—empty links show muted as &ldquo;coming soon&rdquo;.
         </p>
 
         <div className="space-y-3">
@@ -167,9 +196,11 @@ export function SocialManager({
                       <SocialBrandIcon platform={item.platform} className="h-4 w-4" />
                     </span>
                     <span>{item.label || meta.label}</span>
-                    {!item.enabled && (
+                    {!item.enabled ? (
                       <span className="text-xs font-normal text-slate-500">(Hidden)</span>
-                    )}
+                    ) : !normalizeSocialUrl(item.url) ? (
+                      <span className="text-xs font-normal text-amber-700">(Add URL to activate link)</span>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button

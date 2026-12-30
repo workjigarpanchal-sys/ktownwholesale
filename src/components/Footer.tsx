@@ -1,5 +1,5 @@
 import { SocialIconRow } from './SocialIcons.tsx';
-import type { SiteData } from '../types.ts';
+import type { SiteData, NavLinkItem } from '../types.ts';
 import type { AppRoute } from './Header.tsx';
 
 interface FooterProps {
@@ -7,14 +7,58 @@ interface FooterProps {
   onNavigate: (path: AppRoute) => void;
 }
 
+const DEFAULT_FOOTER_LINKS: NavLinkItem[] = [
+  { id: 'ftr-home', label: 'Home', url: '/', enabled: true },
+  { id: 'ftr-categories', label: 'Categories', url: '/categories', enabled: true },
+  { id: 'ftr-services', label: 'Services', url: '/services', enabled: true },
+  { id: 'ftr-about', label: 'About Us', url: '/about', enabled: true },
+  { id: 'ftr-team', label: 'Our Team', url: '/team', enabled: true },
+  { id: 'ftr-contact', label: 'Contact & Map', url: '/contact', enabled: true },
+];
+
+const DEFAULT_LEGAL_LINKS: NavLinkItem[] = [
+  { id: 'lgl-privacy', label: 'Privacy Policy', url: '/privacy-policy', enabled: true },
+  { id: 'lgl-terms', label: 'Terms & Conditions', url: '/terms', enabled: true },
+  { id: 'lgl-cookie', label: 'Cookie Policy', url: '/cookie-policy', enabled: true },
+];
+
+function classifyLink(rawUrl: string): { kind: 'internal' | 'external' | 'invalid'; url: string } {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || /[\u0000-\u001f\u007f\\]/.test(trimmed)) {
+    return { kind: 'invalid', url: '' };
+  }
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return { kind: 'internal', url: trimmed };
+  }
+  const candidate = /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(trimmed)
+    ? `https://${trimmed}`
+    : trimmed;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return { kind: 'external', url: parsed.toString() };
+    }
+  } catch {
+    // invalid
+  }
+  return { kind: 'invalid', url: '' };
+}
+
 export function Footer({ site, onNavigate }: FooterProps) {
-  const { general, contact, categories } = site;
+  const { general, contact, categories, navigation } = site;
   const fullAddress = [
     contact.streetAddress,
     `${contact.city}, ${contact.state} ${contact.zipCode}`,
   ]
     .filter(Boolean)
     .join(', ');
+
+  const footerLinks = (navigation?.footerLinks ?? DEFAULT_FOOTER_LINKS).filter(
+    (link) => link.enabled && link.label.trim() && classifyLink(link.url).kind !== 'invalid',
+  );
+  const legalLinks = (navigation?.legalLinks ?? DEFAULT_LEGAL_LINKS).filter(
+    (link) => link.enabled && link.label.trim() && classifyLink(link.url).kind !== 'invalid',
+  );
 
   return (
     <footer className="bg-[#0b2131] text-slate-300">
@@ -43,24 +87,34 @@ export function Footer({ site, onNavigate }: FooterProps) {
           <div>
             <h3 className="text-sm font-semibold text-white">Navigation</h3>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {[
-                { label: 'Home', path: '/' as AppRoute },
-                { label: 'Categories', path: '/categories' as AppRoute },
-                { label: 'Services', path: '/services' as AppRoute },
-                { label: 'About Us', path: '/about' as AppRoute },
-                { label: 'Our Team', path: '/team' as AppRoute },
-                { label: 'Contact & Map', path: '/contact' as AppRoute },
-              ].map((link) => (
-                <li key={link.path}>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(link.path)}
-                    className="text-slate-300 transition-colors hover:text-white"
-                  >
-                    {link.label}
-                  </button>
-                </li>
-              ))}
+              {footerLinks.map((link) => {
+                const target = classifyLink(link.url);
+                if (target.kind === 'external' || link.openInNewTab) {
+                  return (
+                    <li key={link.id}>
+                      <a
+                        href={target.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-slate-300 transition-colors hover:text-white"
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  );
+                }
+                return (
+                  <li key={link.id}>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(target.url as AppRoute)}
+                      className="text-slate-300 transition-colors hover:text-white"
+                    >
+                      {link.label}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -113,29 +167,36 @@ export function Footer({ site, onNavigate }: FooterProps) {
               <p>
                 &copy; {new Date().getFullYear()} {general.copyrightText}
               </p>
-              <nav className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Legal policies">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/privacy-policy')}
-                  className="text-slate-300 transition-colors hover:text-[#38bdf8]"
-                >
-                  Privacy Policy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/terms')}
-                  className="text-slate-300 transition-colors hover:text-[#38bdf8]"
-                >
-                  Terms &amp; Conditions
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/cookie-policy')}
-                  className="text-slate-300 transition-colors hover:text-[#38bdf8]"
-                >
-                  Cookie Policy
-                </button>
-              </nav>
+              {legalLinks.length > 0 && (
+                <nav className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Legal policies">
+                  {legalLinks.map((link) => {
+                    const target = classifyLink(link.url);
+                    if (target.kind === 'external' || link.openInNewTab) {
+                      return (
+                        <a
+                          key={link.id}
+                          href={target.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-slate-300 transition-colors hover:text-[#38bdf8]"
+                        >
+                          {link.label}
+                        </a>
+                      );
+                    }
+                    return (
+                      <button
+                        key={link.id}
+                        type="button"
+                        onClick={() => onNavigate(target.url as AppRoute)}
+                        className="text-slate-300 transition-colors hover:text-[#38bdf8]"
+                      >
+                        {link.label}
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
             </div>
             <p className="max-w-xl sm:text-right">
               {general.ageNoticeText}

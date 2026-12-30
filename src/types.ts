@@ -304,6 +304,20 @@ export interface NewArrivalsConfig {
   subheading: string;
 }
 
+export interface NavLinkItem {
+  id: string;
+  label: string;
+  url: string;
+  enabled: boolean;
+  openInNewTab?: boolean;
+}
+
+export interface NavigationConfig {
+  headerLinks: NavLinkItem[];
+  footerLinks: NavLinkItem[];
+  legalLinks: NavLinkItem[];
+}
+
 export interface SiteData {
   general: SiteGeneral;
   home: HomePageContent;
@@ -319,10 +333,13 @@ export interface SiteData {
   team?: TeamConfig;
   announcement?: AnnouncementConfig;
   newArrivals?: NewArrivalsConfig;
+  navigation?: NavigationConfig;
   updatedAt: string;
 }
 
 export type InquiryStatus = 'new' | 'contacted' | 'archived';
+
+export type InquiryEmailStatus = 'sent' | 'not_configured' | 'failed';
 
 export interface InquiryItem {
   id: string;
@@ -336,6 +353,16 @@ export interface InquiryItem {
   ageConfirmed: boolean;
   status: InquiryStatus;
   createdAt: string;
+  emailStatus?: InquiryEmailStatus;
+  emailSentAt?: string;
+  emailError?: string;
+}
+
+export interface EmailConfigStatus {
+  configured: boolean;
+  recipient: string;
+  host: string;
+  sender: string;
 }
 
 export interface AdminStatusResponse {

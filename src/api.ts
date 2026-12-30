@@ -6,6 +6,8 @@ import type {
   ProductItem,
   ServiceItem,
   AdminStatusResponse,
+  EmailConfigStatus,
+  InquiryEmailStatus,
 } from './types.ts';
 
 // Keep admin session token strictly in memory (never localStorage/sessionStorage)
@@ -67,7 +69,7 @@ export function submitInquiry(payload: {
   productRef: string;
   message: string;
   ageConfirmed: boolean;
-}): Promise<{ ok: boolean; id: string }> {
+}): Promise<{ ok: boolean; id: string; emailStatus?: InquiryEmailStatus }> {
   return requestJson('/api/inquiries', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -117,7 +119,8 @@ export function updateSiteSection(
     | 'legal'
     | 'team'
     | 'announcement'
-    | 'newArrivals',
+    | 'newArrivals'
+    | 'navigation',
   payload: unknown,
 ): Promise<SiteData> {
   return requestJson<SiteData>(`/api/admin/content/${section}`, {
@@ -200,6 +203,24 @@ export function updateInquiryStatus(id: string, status: InquiryStatus): Promise<
 export function deleteInquiry(id: string): Promise<{ ok: boolean }> {
   return requestJson(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  });
+}
+
+export function fetchEmailStatus(): Promise<EmailConfigStatus> {
+  return requestJson<EmailConfigStatus>('/api/admin/email/status');
+}
+
+export function sendTestAdminEmail(): Promise<{ ok: boolean; recipient: string }> {
+  return requestJson<{ ok: boolean; recipient: string }>('/api/admin/email/test', {
+    method: 'POST',
+  });
+}
+
+export function resendInquiryEmail(
+  id: string,
+): Promise<{ ok: boolean; inquiry: InquiryItem; recipient: string }> {
+  return requestJson(`/api/admin/inquiries/${encodeURIComponent(id)}/resend-email`, {
+    method: 'POST',
   });
 }
 

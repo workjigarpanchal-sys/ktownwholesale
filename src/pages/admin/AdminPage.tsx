@@ -22,6 +22,12 @@ import {
   FileText,
   Users,
   Upload,
+  Menu,
+  ExternalLink,
+  Mail,
+  Send,
+  Copy,
+  RefreshCw,
 } from 'lucide-react';
 import {
   fetchAdminStatus,
@@ -38,6 +44,9 @@ import {
   fetchInquiries,
   updateInquiryStatus,
   deleteInquiry,
+  fetchEmailStatus,
+  sendTestAdminEmail,
+  resendInquiryEmail,
   uploadAdminImage,
 } from '../../api.ts';
 import { CatalogManager } from '../../components/admin/CatalogManager.tsx';
@@ -46,12 +55,14 @@ import { SocialManager } from '../../components/admin/SocialManager.tsx';
 import { FaqManager } from '../../components/admin/FaqManager.tsx';
 import { LegalManager } from '../../components/admin/LegalManager.tsx';
 import { TeamManager } from '../../components/admin/TeamManager.tsx';
+import { NavigationManager } from '../../components/admin/NavigationManager.tsx';
 import type {
   SiteData,
   InquiryItem,
   InquiryStatus,
   ServiceItem,
   AdminStatusResponse,
+  EmailConfigStatus,
 } from '../../types.ts';
 import type { AppRoute } from '../../components/Header.tsx';
 
@@ -67,6 +78,7 @@ type AdminTab =
   | 'contact'
   | 'social'
   | 'legal'
+  | 'navigation'
   | 'inquiries'
   | 'seo'
   | 'security';
@@ -94,6 +106,9 @@ export function AdminPage({
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
   const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
+  const [emailStatus, setEmailStatus] = useState<EmailConfigStatus | null>(null);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [resendingId, setResendingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Editable draft states synced from site
@@ -152,8 +167,12 @@ export function AdminPage({
 
   const loadInquiries = async () => {
     try {
-      const list = await fetchInquiries();
+      const [list, mailCfg] = await Promise.all([
+        fetchInquiries(),
+        fetchEmailStatus().catch(() => null),
+      ]);
       setInquiries(list);
+      if (mailCfg) setEmailStatus(mailCfg);
     } catch {
       // ignore if signed out
     }
@@ -384,6 +403,54 @@ export function AdminPage({
     }
   };
 
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    try {
+      const res = await sendTestAdminEmail();
+      showToast(`Test email sent to ${res.recipient}.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Test email failed.', 'error');
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
+
+  const handleResendInquiry = async (id: string) => {
+    setResendingId(id);
+    try {
+      const res = await resendInquiryEmail(id);
+      await loadInquiries();
+      showToast(`Formatted inquiry email sent to ${res.recipient}.`);
+    } catch (err) {
+      await loadInquiries();
+      showToast(err instanceof Error ? err.message : 'Could not resend email.', 'error');
+    } finally {
+      setResendingId(null);
+    }
+  };
+
+  const handleCopyInquiry = async (inq: InquiryItem) => {
+    const formatted = [
+      `${site.general.businessName} — Customer Inquiry (${inq.id})`,
+      `Received: ${new Date(inq.createdAt).toLocaleString()}`,
+      `Name: ${inq.name}`,
+      `Business: ${inq.businessName || 'Not provided'}`,
+      `Email: ${inq.email}`,
+      `Phone: ${inq.phone || 'Not provided'}`,
+      `Type: ${inq.inquiryType}`,
+      `Product / SKU: ${inq.productRef || 'Not specified'}`,
+      '',
+      'Message:',
+      inq.message,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(formatted);
+      showToast('Formatted inquiry copied to clipboard.');
+    } catch {
+      showToast('Could not copy automatically.', 'error');
+    }
+  };
+
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
     if (newPass.length < 10) {
@@ -408,8 +475,8 @@ export function AdminPage({
 
   if (loadingAuth) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#f6f8fa]">
-        <p className="text-sm text-slate-600">Loading admin portal...</p>
+      <div className="flex min-h-screen items-center justify-center bg-[#f6f8fa]">
+        <p className="text-sm text-slate-600">Loading management console...</p>
       </div>
     );
   }
@@ -418,7 +485,7 @@ export function AdminPage({
   if (!authStatus?.authenticated) {
     const isSetup = authStatus && !authStatus.configured;
     return (
-      <div className="min-h-[75vh] bg-[#f6f8fa] px-4 py-16">
+      <div className="flex min-h-screen items-center justify-center bg-[#f6f8fa] px-4 py-12">
         <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8">
           <button
             type="button"
@@ -521,6 +588,7 @@ export function AdminPage({
     { id: 'catalog', label: 'Categories & Products', icon: Layers },
     { id: 'inquiries', label: newInquiriesCount > 0 ? `Inquiries (${newInquiriesCount})` : 'Inquiries', icon: Inbox },
     { id: 'home', label: 'Home Page', icon: Home },
+    { id: 'navigation', label: 'Menus & Footer', icon: Menu },
     { id: 'faq', label: 'FAQ Section', icon: HelpCircle },
     { id: 'about', label: 'About Us', icon: Info },
     { id: 'team', label: 'Team Page', icon: Users },
@@ -533,7 +601,7 @@ export function AdminPage({
   ];
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#f6f8fa]">
+    <div className="min-h-screen bg-[#f6f8fa]">
       {toast && (
         <div
           role="status"
@@ -584,7 +652,15 @@ export function AdminPage({
                   );
                 })}
               </nav>
-              <div className="mt-4 border-t border-white/10 pt-3">
+              <div className="mt-4 space-y-1 border-t border-white/10 pt-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/')}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                  View Website
+                </button>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -796,6 +872,14 @@ export function AdminPage({
             {/* SOCIAL MEDIA */}
             {activeTab === 'social' && (
               <SocialManager
+                site={site}
+                onSiteUpdated={onSiteUpdated}
+                onToast={showToast}
+              />
+            )}
+
+            {activeTab === 'navigation' && (
+              <NavigationManager
                 site={site}
                 onSiteUpdated={onSiteUpdated}
                 onToast={showToast}
@@ -1464,11 +1548,56 @@ export function AdminPage({
             {/* INQUIRIES INBOX */}
             {activeTab === 'inquiries' && (
               <div className="space-y-4">
-                <div>
-                  <h1 className="text-2xl font-bold text-[#0b2131]">Customer Inquiries</h1>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Wholesale inquiries submitted through your Contact page appear here.
-                  </p>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-bold text-[#0b2131]">Customer Inquiries</h1>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Every Contact page submission is saved here and formatted for email delivery to{' '}
+                      <span className="font-semibold text-[#0b2131]">
+                        {emailStatus?.recipient || site.contact.email || 'Ktownwhole1025@gmail.com'}
+                      </span>
+                      .
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={sendingTestEmail}
+                    onClick={handleSendTestEmail}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b2131] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0077e6] disabled:opacity-60"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {sendingTestEmail ? 'Sending Test...' : 'Send Test Email'}
+                  </button>
+                </div>
+
+                {/* Email Delivery Status Banner */}
+                <div
+                  className={`rounded-xl border p-4 text-sm ${
+                    emailStatus?.configured
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : 'border-amber-200 bg-amber-50 text-amber-950'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <Mail className="h-4 w-4 shrink-0" />
+                      <span>
+                        {emailStatus?.configured
+                          ? `Automatic Email Delivery Active → ${emailStatus.recipient}`
+                          : `Automatic Email Setup Needed (${emailStatus?.recipient || 'Ktownwhole1025@gmail.com'})`}
+                      </span>
+                    </div>
+                  </div>
+                  {!emailStatus?.configured && (
+                    <p className="mt-1.5 text-xs leading-relaxed text-amber-900">
+                      Inquiries are already saved in this inbox. To also auto-send formatted emails to Gmail, add{' '}
+                      <span className="font-mono font-semibold">SMTP_USER</span> (e.g.,{' '}
+                      <span className="font-mono">Ktownwhole1025@gmail.com</span>) and{' '}
+                      <span className="font-mono font-semibold">SMTP_PASS</span> (a Google App Password) in Settings → Secrets. Optionally set{' '}
+                      <span className="font-mono">SMTP_HOST</span>, <span className="font-mono">SMTP_PORT</span>, and{' '}
+                      <span className="font-mono">INQUIRY_TO_EMAIL</span>.
+                    </p>
+                  )}
                 </div>
 
                 {inquiries.length === 0 ? (
@@ -1488,10 +1617,30 @@ export function AdminPage({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div>
-                            <p className="text-sm font-semibold text-[#0b2131]">
-                              {inq.name}
-                              {inq.businessName ? ` · ${inq.businessName}` : ''}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-semibold text-[#0b2131]">
+                                {inq.name}
+                                {inq.businessName ? ` · ${inq.businessName}` : ''}
+                              </p>
+                              <span className="font-mono text-[11px] text-slate-500">
+                                {inq.id}
+                              </span>
+                              {inq.emailStatus === 'sent' && (
+                                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                                  Email Sent
+                                </span>
+                              )}
+                              {inq.emailStatus === 'not_configured' && (
+                                <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                                  Saved (SMTP Pending)
+                                </span>
+                              )}
+                              {inq.emailStatus === 'failed' && (
+                                <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-800">
+                                  Email Failed
+                                </span>
+                              )}
+                            </div>
                             <p className="mt-0.5 text-xs text-slate-500">
                               <a href={`mailto:${inq.email}`} className="hover:text-[#0077e6]">
                                 {inq.email}
@@ -1525,7 +1674,38 @@ export function AdminPage({
                           {inq.inquiryType}
                           {inq.productRef ? ` · Item: ${inq.productRef}` : ''}
                         </p>
-                        <p className="mt-2 text-sm leading-relaxed text-slate-700">{inq.message}</p>
+                        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                          {inq.message}
+                        </p>
+                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                          <a
+                            href={`mailto:${encodeURIComponent(inq.email)}?subject=${encodeURIComponent(`Re: ${inq.inquiryType} (${inq.id})`)}`}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#0077e6] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#005fc4]"
+                          >
+                            <Mail className="h-3.5 w-3.5" />
+                            Reply to Customer
+                          </a>
+                          <button
+                            type="button"
+                            disabled={resendingId === inq.id}
+                            onClick={() => handleResendInquiry(inq.id)}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                          >
+                            <RefreshCw className={`h-3.5 w-3.5 ${resendingId === inq.id ? 'animate-spin' : ''}`} />
+                            {resendingId === inq.id ? 'Sending...' : 'Send Email Copy'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyInquiry(inq)}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy Formatted
+                          </button>
+                        </div>
+                        {inq.emailError && inq.emailStatus !== 'sent' && (
+                          <p className="mt-2 text-xs text-slate-500">{inq.emailError}</p>
+                        )}
                       </article>
                     ))}
                   </div>

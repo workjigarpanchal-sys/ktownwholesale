@@ -14,14 +14,21 @@ export const SOCIAL_PLATFORM_OPTIONS: {
   { key: 'linkedin', label: 'LinkedIn', placeholder: 'https://linkedin.com/company/ktownwholesale' },
 ];
 
-function isSafeExternalUrl(raw: string): boolean {
+export function normalizeSocialUrl(raw: string): string {
   const trimmed = raw.trim();
-  if (!trimmed) return false;
+  if (!trimmed) return '';
+  if (/[\u0000-\u001f\u007f\\]/.test(trimmed)) return '';
+  const candidate = /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(trimmed)
+    ? `https://${trimmed}`
+    : trimmed;
   try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return '';
   } catch {
-    return false;
+    return '';
   }
 }
 
@@ -94,7 +101,7 @@ export function hasVisibleSocialLinks(
   if (!social || !social.showIcons) return false;
   if (placement === 'footer' && !social.showInFooter) return false;
   if (placement === 'contact' && !social.showInContact) return false;
-  return social.links.some((item) => item.enabled && isSafeExternalUrl(item.url));
+  return social.links.some((item) => item.enabled);
 }
 
 export function SocialIconRow({
@@ -105,30 +112,50 @@ export function SocialIconRow({
 }: SocialIconRowProps) {
   if (!social || !hasVisibleSocialLinks(social, placement)) return null;
 
-  const visibleLinks = social.links.filter(
-    (item) => item.enabled && isSafeExternalUrl(item.url),
-  );
+  const visibleLinks = social.links.filter((item) => item.enabled);
 
-  const btnClasses =
+  const activeBtnClasses =
     variant === 'dark'
       ? 'border-white/15 bg-white/5 text-slate-200 hover:border-[#38bdf8] hover:bg-[#0077e6] hover:text-white'
       : 'border-slate-200 bg-white text-[#0b2131] hover:border-[#0077e6] hover:bg-[#0077e6] hover:text-white';
 
+  const pendingBtnClasses =
+    variant === 'dark'
+      ? 'border-white/10 bg-white/5 text-slate-400 cursor-default'
+      : 'border-slate-200 bg-slate-50 text-slate-400 cursor-default';
+
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`} aria-label="Social media links">
-      {visibleLinks.map((item) => (
-        <a
-          key={item.id}
-          href={item.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={item.label || item.platform}
-          title={item.label || item.platform}
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${btnClasses}`}
-        >
-          <SocialBrandIcon platform={item.platform} className="h-4 w-4" />
-        </a>
-      ))}
+      {visibleLinks.map((item) => {
+        const safeUrl = normalizeSocialUrl(item.url);
+        const label = item.label || item.platform;
+        if (safeUrl) {
+          return (
+            <a
+              key={item.id}
+              href={safeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={label}
+              title={label}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${activeBtnClasses}`}
+            >
+              <SocialBrandIcon platform={item.platform} className="h-4 w-4" />
+            </a>
+          );
+        }
+        return (
+          <span
+            key={item.id}
+            role="img"
+            aria-label={`${label} (coming soon)`}
+            title={`${label} — coming soon`}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border ${pendingBtnClasses}`}
+          >
+            <SocialBrandIcon platform={item.platform} className="h-4 w-4" />
+          </span>
+        );
+      })}
     </div>
   );
 }

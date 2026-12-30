@@ -13,7 +13,13 @@ import {
   createDefaultTeam,
   createDefaultAnnouncement,
   createDefaultNewArrivals,
+  createDefaultNavigation,
 } from './server/defaultData.ts';
+import {
+  getEmailConfigStatus,
+  sendInquiryEmail,
+  sendTestEmail,
+} from './server/email.ts';
 import type {
   SiteData,
   InquiryItem,
@@ -25,6 +31,7 @@ import type {
   InquiryStatus,
   SocialPlatformKey,
   LegalDocument,
+  NavLinkItem,
 } from './src/types.ts';
 
 dotenv.config();
@@ -101,6 +108,9 @@ function readStore(): StoreFile {
   }
   if (!site.newArrivals) {
     site.newArrivals = createDefaultNewArrivals();
+  }
+  if (!site.navigation) {
+    site.navigation = createDefaultNavigation();
   }
   return {
     site,
@@ -435,7 +445,7 @@ async function startServer() {
     res.json(store.site);
   });
 
-  app.post('/api/inquiries', (req, res) => {
+  app.post('/api/inquiries', async (req, res) => {
     const ip = req.ip || 'unknown';
     if (!checkRateLimit(`inquiry:${ip}`, 10, 10 * 60 * 1000)) {
       res.status(429).json({ error: 'Too many inquiries submitted. Please try again in a few minutes.' });
@@ -478,13 +488,30 @@ async function startServer() {
       createdAt: new Date().toISOString(),
     };
 
+    // Always persist to the Admin Inquiries list immediately
     store.inquiries.unshift(inquiry);
     if (store.inquiries.length > MAX_INQUIRIES) {
       store.inquiries = store.inquiries.slice(0, MAX_INQUIRIES);
     }
     writeStore(store);
 
-    res.status(201).json({ ok: true, id: inquiry.id });
+    // Send formatted email notification to Ktownwhole1025@gmail.com (or configured site email)
+    const adminUrl = `${getPublicOrigin(req)}/ktownadmin`;
+    const mailResult = await sendInquiryEmail(inquiry, {
+      businessName: store.site.general.businessName,
+      siteContactEmail: store.site.contact.email,
+      adminUrl,
+    });
+
+    const target = store.inquiries.find((i) => i.id === inquiry.id);
+    if (target) {
+      target.emailStatus = mailResult.status;
+      if (mailResult.sentAt) target.emailSentAt = mailResult.sentAt;
+      if (mailResult.error) target.emailError = mailResult.error;
+      writeStore(store);
+    }
+
+    res.status(201).json({ ok: true, id: inquiry.id, emailStatus: mailResult.status });
   });
 
   // -------------------------------------------------------------------------
@@ -819,8 +846,15 @@ async function startServer() {
             return {
               id: sanitizeText(l?.id, 60) || `soc-${Date.now()}-${idx}`,
               platform,
-              label: sanitizeText(l?.label, 60) || platform,
-              url: sanitizeSafeUrl(l?.url),
+              label: sanitizeSingleLine(l?.label, 60) || platform,
+              url: (() => {
+                const raw = typeof l?.url === 'string' ? l.url.trim() : '';
+                if (!raw) return '';
+                if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(raw)) {
+                  return sanitizeSafeUrl(`https://${raw}`);
+                }
+                return sanitizeSafeUrl(raw);
+              })(),
               enabled: typeof l?.enabled === 'boolean' ? l.enabled : true,
             };
           })
@@ -908,6 +942,36 @@ async function startServer() {
             : current.showSection,
         heading: sanitizeText(body.heading, 120) || 'New Arrivals & Featured Restocks',
         subheading: sanitizeText(body.subheading, 300),
+      };
+    } else if (section === 'navigation') {
+      const current = store.site.navigation ?? createDefaultNavigation();
+      const sanitizeNavList = (input: unknown, fallback: NavLinkItem[], max: number, prefix: string): NavLinkItem[] => {
+        if (!Array.isArray(input)) return fallback;
+        const result: NavLinkItem[] = [];
+        for (let idx = 0; idx < Math.min(input.length, max); idx += 1) {
+          const item = input[idx] as Record<string, unknown> | undefined;
+          const label = sanitizeSingleLine(item?.label, 50);
+          const rawUrl = typeof item?.url === 'string' ? item.url.trim() : '';
+          const normalizedUrl =
+            rawUrl && /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(rawUrl)
+              ? `https://${rawUrl}`
+              : rawUrl;
+          const url = sanitizeSafeUrl(normalizedUrl);
+          if (!label || !url) continue;
+          result.push({
+            id: sanitizeSingleLine(item?.id, 60) || `${prefix}-${Date.now()}-${idx}`,
+            label,
+            url,
+            enabled: typeof item?.enabled === 'boolean' ? item.enabled : true,
+            openInNewTab: typeof item?.openInNewTab === 'boolean' ? item.openInNewTab : false,
+          });
+        }
+        return result;
+      };
+      store.site.navigation = {
+        headerLinks: sanitizeNavList(body.headerLinks, current.headerLinks, 12, 'nav'),
+        footerLinks: sanitizeNavList(body.footerLinks, current.footerLinks, 15, 'ftr'),
+        legalLinks: sanitizeNavList(body.legalLinks, current.legalLinks, 8, 'lgl'),
       };
     } else {
       res.status(400).json({ error: 'Unknown content section.' });
@@ -1159,6 +1223,60 @@ async function startServer() {
     store.inquiries = store.inquiries.filter((i) => i.id !== req.params.id);
     writeStore(store);
     res.json({ ok: true });
+  });
+
+  app.get('/api/admin/email/status', requireAdmin, (_req, res) => {
+    res.json(getEmailConfigStatus(store.site.contact.email));
+  });
+
+  app.post('/api/admin/email/test', requireAdmin, async (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`emailtest:${ip}`, 5, 10 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many test emails sent. Please wait a few minutes.' });
+      return;
+    }
+    const result = await sendTestEmail({
+      businessName: store.site.general.businessName,
+      siteContactEmail: store.site.contact.email,
+      adminUrl: `${getPublicOrigin(req)}/ktownadmin`,
+    });
+    if (!result.ok) {
+      res.status(400).json({ error: result.error || 'Could not send test email.', recipient: result.recipient });
+      return;
+    }
+    res.json({ ok: true, recipient: result.recipient });
+  });
+
+  app.post('/api/admin/inquiries/:id/resend-email', requireAdmin, async (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`resend:${ip}`, 15, 10 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many resend attempts. Please wait a few minutes.' });
+      return;
+    }
+    const idx = store.inquiries.findIndex((i) => i.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Inquiry not found.' });
+      return;
+    }
+    const inquiry = store.inquiries[idx];
+    const mailResult = await sendInquiryEmail(inquiry, {
+      businessName: store.site.general.businessName,
+      siteContactEmail: store.site.contact.email,
+      adminUrl: `${getPublicOrigin(req)}/ktownadmin`,
+    });
+    inquiry.emailStatus = mailResult.status;
+    if (mailResult.sentAt) inquiry.emailSentAt = mailResult.sentAt;
+    inquiry.emailError = mailResult.error;
+    writeStore(store);
+
+    if (mailResult.status !== 'sent') {
+      res.status(400).json({
+        error: mailResult.error || 'Could not send inquiry email.',
+        inquiry,
+      });
+      return;
+    }
+    res.json({ ok: true, inquiry, recipient: mailResult.recipient });
   });
 
   // Image Upload (strict magic-byte check + size limit + path confinement + rate limit)

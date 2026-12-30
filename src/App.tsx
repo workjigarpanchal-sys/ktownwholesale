@@ -253,11 +253,14 @@ export default function App() {
           <AnnouncementBar announcement={site.announcement} onNavigate={navigate} />
         )}
 
-        <Header
-          currentPath={routeState.path}
-          general={site.general}
-          onNavigate={navigate}
-        />
+        {routeState.path !== '/ktownadmin' && (
+          <Header
+            currentPath={routeState.path}
+            general={site.general}
+            navigation={site.navigation}
+            onNavigate={navigate}
+          />
+        )}
 
         <main className="flex-1">
           {routeState.path === '/' && (
@@ -310,7 +313,9 @@ export default function App() {
           <Footer site={site} onNavigate={navigate} />
         )}
 
-        <InquiryListDrawer onNavigate={navigate} />
+        {routeState.path !== '/ktownadmin' && (
+          <InquiryListDrawer onNavigate={navigate} />
+        )}
       </div>
     </InquiryListProvider>
   );

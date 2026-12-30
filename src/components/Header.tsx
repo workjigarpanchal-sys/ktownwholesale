@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Menu, X, ClipboardList } from 'lucide-react';
 import { useInquiryList } from './InquiryListContext.tsx';
-import type { SiteGeneral } from '../types.ts';
+import type { SiteGeneral, NavigationConfig, NavLinkItem } from '../types.ts';
 
 export type AppRoute =
   | '/'
@@ -18,20 +18,47 @@ export type AppRoute =
 interface HeaderProps {
   currentPath: AppRoute;
   general: SiteGeneral;
+  navigation?: NavigationConfig;
   onNavigate: (path: AppRoute) => void;
 }
 
-const NAV_LINKS: { label: string; path: AppRoute }[] = [
-  { label: 'Home', path: '/' },
-  { label: 'Categories', path: '/categories' },
-  { label: 'Services', path: '/services' },
-  { label: 'About', path: '/about' },
-  { label: 'Contact', path: '/contact' },
+const DEFAULT_HEADER_LINKS: NavLinkItem[] = [
+  { id: 'nav-home', label: 'Home', url: '/', enabled: true },
+  { id: 'nav-categories', label: 'Categories', url: '/categories', enabled: true },
+  { id: 'nav-services', label: 'Services', url: '/services', enabled: true },
+  { id: 'nav-about', label: 'About', url: '/about', enabled: true },
+  { id: 'nav-contact', label: 'Contact', url: '/contact', enabled: true },
 ];
 
-export function Header({ currentPath, general, onNavigate }: HeaderProps) {
+function classifyNavUrl(rawUrl: string): { kind: 'internal' | 'external' | 'invalid'; url: string } {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || /[\u0000-\u001f\u007f\\]/.test(trimmed)) {
+    return { kind: 'invalid', url: '' };
+  }
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return { kind: 'internal', url: trimmed };
+  }
+  const candidate = /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(trimmed)
+    ? `https://${trimmed}`
+    : trimmed;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return { kind: 'external', url: parsed.toString() };
+    }
+  } catch {
+    // invalid
+  }
+  return { kind: 'invalid', url: '' };
+}
+
+export function Header({ currentPath, general, navigation, onNavigate }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { totalItems, setIsOpen } = useInquiryList();
+
+  const headerLinks = (navigation?.headerLinks ?? DEFAULT_HEADER_LINKS).filter(
+    (link) => link.enabled && link.label.trim() && classifyNavUrl(link.url).kind !== 'invalid',
+  );
 
   const handleLink = (path: AppRoute) => {
     setMobileOpen(false);
@@ -56,23 +83,41 @@ export function Header({ currentPath, general, onNavigate }: HeaderProps) {
           />
         </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
+        {/* Zone 2: Admin-managed nav links */}
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
-          {NAV_LINKS.map((link) => {
-            const active = currentPath === link.path;
+          {headerLinks.map((link) => {
+            const target = classifyNavUrl(link.url);
+            const active =
+              target.kind === 'internal' &&
+              (currentPath === target.url || target.url.split('?')[0] === currentPath && currentPath !== '/' && target.url !== '/');
+            const isExactActive = target.kind === 'internal' && target.url.split('?')[0] === currentPath;
+            const cls = `relative shrink-0 whitespace-nowrap py-1 text-sm font-medium transition-colors ${
+              isExactActive || active
+                ? 'text-[#0b2131]'
+                : 'text-slate-600 hover:text-[#0b2131]'
+            }`;
+            if (target.kind === 'external' || link.openInNewTab) {
+              return (
+                <a
+                  key={link.id}
+                  href={target.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cls}
+                >
+                  {link.label}
+                </a>
+              );
+            }
             return (
               <button
-                key={link.path}
+                key={link.id}
                 type="button"
-                onClick={() => handleLink(link.path)}
-                className={`relative shrink-0 whitespace-nowrap py-1 text-sm font-medium transition-colors ${
-                  active
-                    ? 'text-[#0b2131]'
-                    : 'text-slate-600 hover:text-[#0b2131]'
-                }`}
+                onClick={() => handleLink(target.url as AppRoute)}
+                className={cls}
               >
                 {link.label}
-                {active && (
+                {isExactActive && (
                   <span
                     aria-hidden="true"
                     className="absolute inset-x-0 -bottom-[19px] h-[2px] bg-[#0077e6]"
@@ -83,9 +128,9 @@ export function Header({ currentPath, general, onNavigate }: HeaderProps) {
           })}
         </nav>
 
-        {/* Zone 3: Compact Inquiry List trigger (when populated) + 1 primary action */}
+        {/* Zone 3: Compact Inquiry List trigger (when populated) + mobile menu toggle */}
         <div className="flex shrink-0 items-center gap-2">
-          {currentPath !== '/ktownadmin' && totalItems > 0 && (
+          {totalItems > 0 && (
             <button
               type="button"
               onClick={() => setIsOpen(true)}
@@ -117,18 +162,34 @@ export function Header({ currentPath, general, onNavigate }: HeaderProps) {
           aria-label="Mobile navigation"
         >
           <div className="flex flex-col space-y-1">
-            {NAV_LINKS.map((link) => {
-              const active = currentPath === link.path;
+            {headerLinks.map((link) => {
+              const target = classifyNavUrl(link.url);
+              const active = target.kind === 'internal' && target.url.split('?')[0] === currentPath;
+              const cls = `flex min-h-[44px] items-center rounded-lg px-3 text-left text-base font-medium transition-colors ${
+                active
+                  ? 'bg-slate-100 text-[#0077e6]'
+                  : 'text-slate-700 hover:bg-slate-50 hover:text-[#0b2131]'
+              }`;
+              if (target.kind === 'external' || link.openInNewTab) {
+                return (
+                  <a
+                    key={link.id}
+                    href={target.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileOpen(false)}
+                    className={cls}
+                  >
+                    {link.label}
+                  </a>
+                );
+              }
               return (
                 <button
-                  key={link.path}
+                  key={link.id}
                   type="button"
-                  onClick={() => handleLink(link.path)}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 text-left text-base font-medium transition-colors ${
-                    active
-                      ? 'bg-slate-100 text-[#0077e6]'
-                      : 'text-slate-700 hover:bg-slate-50 hover:text-[#0b2131]'
-                  }`}
+                  onClick={() => handleLink(target.url as AppRoute)}
+                  className={cls}
                 >
                   {link.label}
                 </button>

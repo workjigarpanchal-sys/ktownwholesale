@@ -7,6 +7,7 @@ import type {
   TeamConfig,
   AnnouncementConfig,
   NewArrivalsConfig,
+  NavigationConfig,
 } from '../src/types.ts';
 
 export function createDefaultSliders(): HomeSlidersConfig {
@@ -214,7 +215,7 @@ export function createDefaultSocial(): SocialConfig {
         id: 'soc-whatsapp',
         platform: 'whatsapp',
         label: 'WhatsApp',
-        url: '',
+        url: 'https://wa.me/18656254097',
         enabled: true,
       },
       {
@@ -1089,6 +1090,32 @@ export function createDefaultSiteData(): SiteData {
     team: createDefaultTeam(),
     announcement: createDefaultAnnouncement(),
     newArrivals: createDefaultNewArrivals(),
+    navigation: createDefaultNavigation(),
     updatedAt: new Date().toISOString(),
+  };
+}
+
+export function createDefaultNavigation(): NavigationConfig {
+  return {
+    headerLinks: [
+      { id: 'nav-home', label: 'Home', url: '/', enabled: true, openInNewTab: false },
+      { id: 'nav-categories', label: 'Categories', url: '/categories', enabled: true, openInNewTab: false },
+      { id: 'nav-services', label: 'Services', url: '/services', enabled: true, openInNewTab: false },
+      { id: 'nav-about', label: 'About', url: '/about', enabled: true, openInNewTab: false },
+      { id: 'nav-contact', label: 'Contact', url: '/contact', enabled: true, openInNewTab: false },
+    ],
+    footerLinks: [
+      { id: 'ftr-home', label: 'Home', url: '/', enabled: true, openInNewTab: false },
+      { id: 'ftr-categories', label: 'Categories', url: '/categories', enabled: true, openInNewTab: false },
+      { id: 'ftr-services', label: 'Services', url: '/services', enabled: true, openInNewTab: false },
+      { id: 'ftr-about', label: 'About Us', url: '/about', enabled: true, openInNewTab: false },
+      { id: 'ftr-team', label: 'Our Team', url: '/team', enabled: true, openInNewTab: false },
+      { id: 'ftr-contact', label: 'Contact & Map', url: '/contact', enabled: true, openInNewTab: false },
+    ],
+    legalLinks: [
+      { id: 'lgl-privacy', label: 'Privacy Policy', url: '/privacy-policy', enabled: true, openInNewTab: false },
+      { id: 'lgl-terms', label: 'Terms & Conditions', url: '/terms', enabled: true, openInNewTab: false },
+      { id: 'lgl-cookie', label: 'Cookie Policy', url: '/cookie-policy', enabled: true, openInNewTab: false },
+    ],
   };
 }
