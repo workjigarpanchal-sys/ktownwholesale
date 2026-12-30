@@ -1,0 +1,211 @@
+import type {
+  SiteData,
+  InquiryItem,
+  InquiryStatus,
+  CategoryItem,
+  ProductItem,
+  ServiceItem,
+  AdminStatusResponse,
+} from './types.ts';
+
+// Keep admin session token strictly in memory (never localStorage/sessionStorage)
+let adminToken: string | null = null;
+
+export function setAdminToken(token: string | null): void {
+  adminToken = token;
+}
+
+export function getAdminToken(): string | null {
+  return adminToken;
+}
+
+async function requestJson<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((options.headers as Record<string, string>) || {}),
+  };
+  if (adminToken) {
+    headers.Authorization = `Bearer ${adminToken}`;
+  }
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export function fetchSiteData(): Promise<SiteData> {
+  return requestJson<SiteData>('/api/site');
+}
+
+export function submitInquiry(payload: {
+  name: string;
+  businessName: string;
+  email: string;
+  phone: string;
+  inquiryType: string;
+  productRef: string;
+  message: string;
+  ageConfirmed: boolean;
+}): Promise<{ ok: boolean; id: string }> {
+  return requestJson('/api/inquiries', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAdminStatus(): Promise<AdminStatusResponse> {
+  return requestJson<AdminStatusResponse>('/api/admin/status');
+}
+
+export function setupAdminPassword(password: string): Promise<{ token: string }> {
+  return requestJson('/api/admin/setup', {
+    method: 'POST',
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function loginAdmin(password: string): Promise<{ token: string }> {
+  return requestJson('/api/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function logoutAdmin(): Promise<{ ok: boolean }> {
+  return requestJson('/api/admin/logout', { method: 'POST' });
+}
+
+export function changeAdminPassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean }> {
+  return requestJson('/api/admin/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+export function updateSiteSection(
+  section:
+    | 'general'
+    | 'home'
+    | 'about'
+    | 'services'
+    | 'contact'
+    | 'seo'
+    | 'sliders'
+    | 'social'
+    | 'faq'
+    | 'legal'
+    | 'team'
+    | 'announcement'
+    | 'newArrivals',
+  payload: unknown,
+): Promise<SiteData> {
+  return requestJson<SiteData>(`/api/admin/content/${section}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createCategory(payload: Partial<CategoryItem>): Promise<CategoryItem> {
+  return requestJson<CategoryItem>('/api/admin/categories', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCategory(id: string, payload: Partial<CategoryItem>): Promise<CategoryItem> {
+  return requestJson<CategoryItem>(`/api/admin/categories/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteCategory(id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/admin/categories/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function createProduct(payload: Partial<ProductItem>): Promise<ProductItem> {
+  return requestJson<ProductItem>('/api/admin/products', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateProduct(id: string, payload: Partial<ProductItem>): Promise<ProductItem> {
+  return requestJson<ProductItem>(`/api/admin/products/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteProduct(id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/admin/products/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function createService(payload: Partial<ServiceItem>): Promise<ServiceItem> {
+  return requestJson<ServiceItem>('/api/admin/services', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateService(id: string, payload: Partial<ServiceItem>): Promise<ServiceItem> {
+  return requestJson<ServiceItem>(`/api/admin/services/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteService(id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/admin/services/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchInquiries(): Promise<InquiryItem[]> {
+  return requestJson<InquiryItem[]>('/api/admin/inquiries');
+}
+
+export function updateInquiryStatus(id: string, status: InquiryStatus): Promise<InquiryItem> {
+  return requestJson<InquiryItem>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function deleteInquiry(id: string): Promise<{ ok: boolean }> {
+  return requestJson(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function uploadAdminImage(dataUrl: string): Promise<{ url: string }> {
+  return requestJson<{ url: string }>('/api/admin/upload', {
+    method: 'POST',
+    body: JSON.stringify({ dataUrl }),
+  });
+}
+
+export async function uploadAdminVideo(file: File): Promise<{ url: string }> {
+  const headers: Record<string, string> = {
+    'Content-Type': file.type || 'application/octet-stream',
+  };
+  if (adminToken) {
+    headers.Authorization = `Bearer ${adminToken}`;
+  }
+  const res = await fetch('/api/admin/upload-video', {
+    method: 'POST',
+    headers,
+    body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof data?.error === 'string' ? data.error : `Video upload failed (${res.status})`);
+  }
+  return data as { url: string };
+}

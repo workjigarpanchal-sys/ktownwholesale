@@ -1,0 +1,598 @@
+{
+  "site": {
+    "general": {
+      "businessName": "K-Town Wholesale",
+      "tagline": "Your Convenient Solution",
+      "logoUrl": "/assets/aistudio/logo_with_bgc_a8d20d7d.png",
+      "ageNoticeText": "B2B Wholesale Showcase · Licensed Retailers Only (21+) · Valid TN Sales Tax Certificate Required for Tobacco Purchases",
+      "inStoreOnlyLabel": "In-Store Wholesale Pickup Only — No Online Checkout",
+      "copyrightText": "K-Town Wholesale. All rights reserved."
+    },
+    "home": {
+      "heroKicker": "Tennessee Cash-and-Carry Wholesale Distributor",
+      "heroTitle": "Wholesale Tobacco, Vape & Store Essentials Built for Retailers",
+      "heroSubtitle": "Stock your convenience store, smoke shop, or gas station directly from our Tennessee warehouse. Transparent case pricing, deep everyday inventory, and fast in-store pickup.",
+      "primaryCtaText": "Browse Categories",
+      "secondaryCtaText": "Plan Store Visit",
+      "highlights": [
+        {
+          "value": "01",
+          "label": "24 Hour Delivery",
+          "detail": "Get free shipping over $2000."
+        },
+        {
+          "value": "02",
+          "label": "Guaranteed Satisfaction",
+          "detail": "Top notch customer service."
+        },
+        {
+          "value": "03",
+          "label": "Trusted by Professionals",
+          "detail": "Within 30 days for an exchange."
+        },
+        {
+          "value": "04",
+          "label": "Customs-free Delivery",
+          "detail": "Pay with Multiple Credit Cards"
+        }
+      ],
+      "featuredCategoriesHeading": "Wholesale Departments",
+      "featuredCategoriesSubheading": "Explore our core in-store inventory organized for quick retailer restocking. Filter items dynamically by department, brand, or availability.",
+      "whyChooseHeading": "Built for Independent Store Owners",
+      "whyChooseSubheading": "No dropship delays, no mystery fees. Walk into our warehouse and work directly with a Tennessee team that knows fast-moving convenience retail.",
+      "whyChoosePoints": [
+        {
+          "number": "01",
+          "title": "Fast Cash-and-Carry Turnaround",
+          "description": "Inspect fresh stock in person, compare pack formats, and load directly to your vehicle without waiting on multi-day freight windows."
+        },
+        {
+          "number": "02",
+          "title": "One-Stop Counter & Shelf Restocking",
+          "description": "Pair core tobacco and cigar lines with lighters, papers, beverages, snacks, and everyday counter goods on a single wholesale invoice."
+        },
+        {
+          "number": "03",
+          "title": "Upfront Stock Verification",
+          "description": "Call, email, or send an inquiry before driving over so our warehouse team can confirm case counts and hold high-demand SKUs."
+        }
+      ],
+      "ctaHeading": "Planning Your Next Restock Trip?",
+      "ctaSubheading": "Contact our warehouse team to confirm product availability, ask about case quantities, or get directions for your first visit.",
+      "ctaButtonText": "Contact & Directions"
+    },
+    "about": {
+      "heroHeading": "Your Reliable Tennessee Wholesale Partner",
+      "heroSubheading": "K-Town Wholesale supplies licensed smoke shops, convenience stores, and gas stations with dependable tobacco lines, counter essentials, and everyday retail goods.",
+      "storyTitle": "Built Around Fast, Honest In-Store Wholesale",
+      "storyParagraphs": [
+        "K-Town Wholesale was founded with a straightforward goal: give independent Tennessee retailers a single, well-organized wholesale destination where they can see products firsthand, get straight answers on stock, and restock efficiently.",
+        "Whether you operate a neighborhood convenience store, a multi-location fuel station, or a specialty smoke shop, shelf uptime drives repeat traffic. Our warehouse stocks top-moving tobacco products, cigars, rolling papers, vapes, glass, lighters, beverages, and snacks ready for same-day pickup.",
+        "Because we focus strictly on in-store wholesale relationships rather than anonymous online shipping, our team stays closely connected to what customers are actually asking for across East Tennessee and neighboring markets."
+      ],
+      "missionTitle": "Our Mission",
+      "missionText": "To be the most convenient, reliable cash-and-carry wholesale partner for local retailers by combining deep stock depth, fair case pricing, and respectful, fast counter service.",
+      "visionTitle": "Our Vision",
+      "visionText": "To help independent store owners across Tennessee keep high-margin categories consistently stocked and grow stronger repeat business in their communities.",
+      "valuesHeading": "How We Operate",
+      "values": [
+        {
+          "title": "In-Stock Reliability",
+          "description": "We track core SKUs closely so your everyday bestsellers are on the shelf when you pull up to our warehouse."
+        },
+        {
+          "title": "Transparent B2B Service",
+          "description": "Clear pack counts, straightforward communication by phone or email, and honest stock updates with zero gimmicks."
+        },
+        {
+          "title": "Strict Age & License Compliance",
+          "description": "We sell exclusively to verified, licensed retailers aged 21 and older in accordance with federal and Tennessee regulations."
+        },
+        {
+          "title": "Curated Store Variety",
+          "description": "Alongside core tobacco products, we regularly source trending novelty, beverage, snack, and impulse items that lift basket size."
+        }
+      ],
+      "complianceTitle": "Regulatory & Age-Verification Policy (21+)",
+      "complianceText": "K-Town Wholesale does not conduct online sales or direct-to-consumer shipping of tobacco or nicotine products. All purchases occur in person at our Tennessee wholesale facility. First-time buyers must present valid government-issued photo ID (21+), a copy of their active business license, and their Tennessee Sales Tax Certificate / tobacco resale documentation prior to purchasing age-restricted merchandise.",
+      "coverageHeading": "Primary Service Region",
+      "coverageAreas": [
+        "Knoxville & Knox County",
+        "Oak Ridge & Anderson County",
+        "Maryville & Blount County",
+        "Sevierville & Pigeon Forge",
+        "Morristown & Hamblen County",
+        "Chattanooga & Corridor Retailers",
+        "Crossville & Cumberland Plateau",
+        "Tri-Cities & Surrounding East TN"
+      ]
+    },
+    "services": {
+      "heroHeading": "Wholesale Services & Store Support",
+      "heroSubheading": "Practical, hands-on services designed to shorten your restocking trips and keep high-margin store shelves profitable.",
+      "processHeading": "How In-Store Purchasing Works",
+      "processSubheading": "Visit us in Tennessee with your business documentation to start buying at wholesale case pricing.",
+      "processSteps": [
+        {
+          "number": "01",
+          "title": "Reach Out or Check Stock",
+          "description": "Browse our online categories, then call, email, or submit an inquiry to verify specific items before making the drive."
+        },
+        {
+          "number": "02",
+          "title": "Bring Business Credentials",
+          "description": "On your first visit, bring valid 21+ ID, business license, and Tennessee sales tax resale certificate for quick account setup."
+        },
+        {
+          "number": "03",
+          "title": "Shop & Load On Site",
+          "description": "Walk our organized aisles, inspect packaging and pack sizes directly, check out at the counter, and load up immediately."
+        },
+        {
+          "number": "04",
+          "title": "Schedule Repeat Restocks",
+          "description": "Establish a weekly or bi-weekly pickup routine with our team to keep top-moving tobacco and convenience items always in stock."
+        }
+      ],
+      "items": [
+        {
+          "id": "srv-cash-carry",
+          "number": "01",
+          "title": "Bulk Cash-and-Carry Warehouse Pickup",
+          "description": "Walk-in wholesale purchasing built for speed. Pick single displays, half-cases, or full master cases with immediate loading at our Tennessee facility.",
+          "details": [
+            "Wide selection of core tobacco, cigars, wraps, and smoke shop lines",
+            "Clear shelf labeling and rapid counter checkout",
+            "No shipping delays, freight damage, or minimum-pallet barriers"
+          ],
+          "highlight": "Core Service"
+        },
+        {
+          "id": "srv-call-ahead",
+          "number": "02",
+          "title": "Call-Ahead Stock Holds & Inquiry Support",
+          "description": "Save valuable time off the store floor. Send us your restock list by phone, email, or contact form so we can verify inventory ahead of your arrival.",
+          "details": [
+            "Fast confirmation of flavors, carton styles, and display counts",
+            "Advance notice on low-stock or seasonal SKUs",
+            "Dedicated point of contact for repeat Tennessee buyers"
+          ]
+        },
+        {
+          "id": "srv-new-store",
+          "number": "03",
+          "title": "New Store Opening Assortments",
+          "description": "Launching a new convenience store, gas station, or smoke shop? Our staff helps you build a balanced opening inventory focused on proven movers.",
+          "details": [
+            "Practical mix of tobacco, papers, lighters, snacks, and counter items",
+            "Balanced case quantities so cash flow stays flexible",
+            "Planogram suggestions for high-visibility front-counter racks"
+          ]
+        },
+        {
+          "id": "srv-trending",
+          "number": "04",
+          "title": "Seasonal & Trending Product Sourcing",
+          "description": "Customer tastes move quickly. We continuously evaluate new wraps, hardware accessories, energy drinks, and impulse products worth testing on your shelves.",
+          "details": [
+            "Fresh display units and countertop point-of-sale packs",
+            "Seasonal beverage and snack additions for peak travel months",
+            "Direct feedback loop to request lines your shoppers ask for"
+          ]
+        },
+        {
+          "id": "srv-multi-store",
+          "number": "05",
+          "title": "Multi-Location Retailer Restocking",
+          "description": "Operate two or more locations across Tennessee? Consolidate your purchasing paperwork and standardize best-selling assortments across every store.",
+          "details": [
+            "Organized invoices suited for multi-site bookkeeping",
+            "Volume allocation planning for flagship SKUs",
+            "Consistent pickup scheduling for managers or buyers"
+          ]
+        },
+        {
+          "id": "srv-compliance",
+          "number": "06",
+          "title": "Trade Account & Resale Documentation",
+          "description": "Straightforward onboarding for licensed retailers. We maintain clean wholesale account files so repeat visits stay quick and compliant.",
+          "details": [
+            "Clear checklist for Tennessee resale certificates and permits",
+            "Accurate wholesale invoicing for tobacco tax recordkeeping",
+            "Strict 21+ B2B standards across all age-restricted products"
+          ]
+        }
+      ],
+      "bottomNote": "Note: K-Town Wholesale operates exclusively as an in-store wholesale supplier. We do not ship tobacco or nicotine products online."
+    },
+    "contact": {
+      "heroHeading": "Visit Our Warehouse or Get in Touch",
+      "heroSubheading": "Visit our Knoxville, Tennessee wholesale warehouse or reach our team directly by phone or email for stock checks and account inquiries.",
+      "streetAddress": "10646 Checkerboard Lane",
+      "city": "Knoxville",
+      "state": "TN",
+      "zipCode": "37932",
+      "country": "USA",
+      "addressNote": "10646 Checkerboard Lane, Knoxville, TN 37932",
+      "latitude": 35.9606,
+      "longitude": -83.9207,
+      "phone": "865-625-4097",
+      "secondaryPhone": "",
+      "email": "Ktownwhole1025@gmail.com",
+      "salesEmail": "",
+      "hours": [
+        {
+          "days": "Monday – Friday",
+          "hours": "8:30 AM – 6:00 PM EST"
+        },
+        {
+          "days": "Saturday",
+          "hours": "9:00 AM – 4:00 PM EST"
+        },
+        {
+          "days": "Sunday",
+          "hours": "Closed"
+        }
+      ],
+      "pickupNote": "In-store wholesale pickup only. First-time buyers should bring valid 21+ ID, business license, and TN Sales Tax Certificate.",
+      "directionsNote": "Convenient access in West Knoxville (37932) with loading area parking for vans, box trucks, and SUVs.",
+      "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=10646+Checkerboard+Lane+Knoxville+TN+37932"
+    },
+    "categories": [
+      {
+        "id": "cat-tobacco",
+        "slug": "cigarettes-tobacco",
+        "name": "Cigarettes & Tobacco",
+        "shortDescription": "Major domestic carton lines, pipe tobacco bags, and filtered cigars for licensed retailers.",
+        "imageUrl": "",
+        "iconKey": "leaf",
+        "sortOrder": 1,
+        "featured": true
+      },
+      {
+        "id": "cat-cigars-wraps",
+        "slug": "cigars-wraps",
+        "name": "Cigars & Blunt Wraps",
+        "shortDescription": "Foil pouches, tipped cigarillos, natural leaf wraps, and high-turn countertop boxes.",
+        "imageUrl": "",
+        "iconKey": "flame",
+        "sortOrder": 2,
+        "featured": true
+      },
+      {
+        "id": "cat-papers-cones",
+        "slug": "rolling-papers-cones",
+        "name": "Rolling Papers & Cones",
+        "shortDescription": "King-size papers, unrefined pre-rolled cones, filter tips, and rolling trays.",
+        "imageUrl": "",
+        "iconKey": "scroll",
+        "sortOrder": 3,
+        "featured": true
+      },
+      {
+        "id": "cat-vapes",
+        "slug": "vapes-accessories",
+        "name": "Vapes & Devices",
+        "shortDescription": "Retail display cases of compliant vapor devices, pods, batteries, and chargers.",
+        "imageUrl": "",
+        "iconKey": "wind",
+        "sortOrder": 4,
+        "featured": true
+      },
+      {
+        "id": "cat-glass-hookah",
+        "slug": "glass-hookah",
+        "name": "Glass & Hookah Supplies",
+        "shortDescription": "Hookah tobacco tubs, coconut charcoal cubes, hoses, foils, and durable glass displays.",
+        "imageUrl": "",
+        "iconKey": "droplet",
+        "sortOrder": 5,
+        "featured": true
+      },
+      {
+        "id": "cat-lighters",
+        "slug": "lighters-butane",
+        "name": "Lighters, Torch & Butane",
+        "shortDescription": "Standard tray lighters, windproof torches, refined butane canisters, and odor eliminators.",
+        "imageUrl": "",
+        "iconKey": "sparkles",
+        "sortOrder": 6,
+        "featured": true
+      },
+      {
+        "id": "cat-snacks-bevs",
+        "slug": "snacks-beverages",
+        "name": "Snacks & Beverages",
+        "shortDescription": "Energy shots, cold-case drinks, jerky, nuts, candy bars, and impulse grab-and-go packs.",
+        "imageUrl": "",
+        "iconKey": "coffee",
+        "sortOrder": 7,
+        "featured": true
+      },
+      {
+        "id": "cat-store-supplies",
+        "slug": "store-essentials",
+        "name": "C-Store Essentials",
+        "shortDescription": "Paper bags, cups, OTC travel packs, phone cables, air fresheners, and register supplies.",
+        "imageUrl": "",
+        "iconKey": "store",
+        "sortOrder": 8,
+        "featured": true
+      }
+    ],
+    "products": [
+      {
+        "id": "prd-01",
+        "categoryId": "cat-tobacco",
+        "sku": "KT-TB-101",
+        "name": "Domestic Full-Flavor Cartons",
+        "brand": "Leading National Brands",
+        "packSize": "10 Packs / Carton · 60 Cartons / Case",
+        "description": "Everyday core tobacco cartons available in king and 100s styles for licensed Tennessee retailers.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": true,
+        "isNew": false
+      },
+      {
+        "id": "prd-02",
+        "categoryId": "cat-tobacco",
+        "sku": "KT-TB-104",
+        "name": "Value Pipe Tobacco Pouches (16 oz)",
+        "brand": "Multi-Brand Selection",
+        "packSize": "6 Bags / Case",
+        "description": "Resealable 1 lb economy tobacco bags in classic, gold, and menthol blends.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-03",
+        "categoryId": "cat-tobacco",
+        "sku": "KT-TB-108",
+        "name": "Filtered Little Cigar Cartons",
+        "brand": "Assorted Core Lines",
+        "packSize": "10 Packs / Carton",
+        "description": "Fast-turning filtered cigar cartons packed for shelf rack merchandising.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-04",
+        "categoryId": "cat-cigars-wraps",
+        "sku": "KT-CW-201",
+        "name": "2-Pack Foil Cigarillo Boxes",
+        "brand": "Top Retail Favorites",
+        "packSize": "30 Pouches / Box · 10 Boxes / Case",
+        "description": "High-turn convenience counter cigarillo displays across popular sweet and classic profiles.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": true,
+        "isNew": false
+      },
+      {
+        "id": "prd-05",
+        "categoryId": "cat-cigars-wraps",
+        "sku": "KT-CW-205",
+        "name": "Natural Leaf Cigar Packs (5-Count)",
+        "brand": "Heritage Leaf Lines",
+        "packSize": "8 Packs / Display Box",
+        "description": "Aromatic natural leaf cigar packs stocked in sealed freshness boxes.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": true,
+        "isNew": false
+      },
+      {
+        "id": "prd-06",
+        "categoryId": "cat-cigars-wraps",
+        "sku": "KT-CW-211",
+        "name": "Slow-Burn Hemp Wraps (2-Pack)",
+        "brand": "Assorted Flavors",
+        "packSize": "25 Pouches / Display Box",
+        "description": "Tobacco-free herbal wraps in resealable foil pouches for smoke shop racks.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": true
+      },
+      {
+        "id": "prd-07",
+        "categoryId": "cat-papers-cones",
+        "sku": "KT-PC-301",
+        "name": "Unrefined Classic Rolling Papers (1¼)",
+        "brand": "Popular Paper Brands",
+        "packSize": "24 Booklets / Box",
+        "description": "Ultra-thin unbleached rolling paper booklets with natural gum line.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": true,
+        "isNew": false
+      },
+      {
+        "id": "prd-08",
+        "categoryId": "cat-papers-cones",
+        "sku": "KT-PC-306",
+        "name": "Pre-Rolled King Size Cones (3-Pack)",
+        "brand": "Core Display Line",
+        "packSize": "32 Packs / Display Box",
+        "description": "Ready-to-fill unrefined cones packaged in protective tubes with packing tools.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": true
+      },
+      {
+        "id": "prd-09",
+        "categoryId": "cat-papers-cones",
+        "sku": "KT-PC-312",
+        "name": "Metal Rolling Trays (Medium & Large)",
+        "brand": "Graphic & Solid Series",
+        "packSize": "12 Trays / Carton",
+        "description": "Rolled-edge steel display trays stocked in assorted finishes and seasonal artwork.",
+        "imageUrl": "",
+        "availability": "low_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-10",
+        "categoryId": "cat-vapes",
+        "sku": "KT-VP-401",
+        "name": "Countertop Vapor Device Displays",
+        "brand": "Authorized Lines",
+        "packSize": "5–10 Units / Display Box",
+        "description": "Compliant vapor devices and starter kits available for in-store licensed account pickup.",
+        "imageUrl": "",
+        "availability": "call_ahead",
+        "featured": true,
+        "isNew": true
+      },
+      {
+        "id": "prd-11",
+        "categoryId": "cat-vapes",
+        "sku": "KT-VP-407",
+        "name": "510 Thread Variable Voltage Batteries",
+        "brand": "Multi-Finish Pack",
+        "packSize": "20 Units / Counter Display",
+        "description": "USB-C rechargeable pocket batteries with display box packaging for glass cases.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-12",
+        "categoryId": "cat-glass-hookah",
+        "sku": "KT-GH-501",
+        "name": "Natural Coconut Hookah Charcoal Cubes",
+        "brand": "Premium Burn Series",
+        "packSize": "10 Boxes (1 kg) / Case",
+        "description": "Long-burning low-ash coconut shell charcoal cubes tailored for hookah lounges and shops.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-13",
+        "categoryId": "cat-glass-hookah",
+        "sku": "KT-GH-505",
+        "name": "Heavy-Duty Hookah Foil Rolls",
+        "brand": "Pre-Cut & Roll Options",
+        "packSize": "12 Packs / Case",
+        "description": "Thick gauge aluminum hookah foil sheets and punch-ready wraps.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-14",
+        "categoryId": "cat-glass-hookah",
+        "sku": "KT-GH-512",
+        "name": "Borosilicate Hand Pipes & Displays",
+        "brand": "Assorted Artisan Stock",
+        "packSize": "Individual & Tray Lots",
+        "description": "Curated counter glass assortment inspected on site during your warehouse visit.",
+        "imageUrl": "",
+        "availability": "call_ahead",
+        "featured": true,
+        "isNew": false
+      },
+      {
+        "id": "prd-15",
+        "categoryId": "cat-lighters",
+        "sku": "KT-LB-601",
+        "name": "Classic Disposable Lighter Trays",
+        "brand": "Top Trusted Brands",
+        "packSize": "50 Lighters / Tray",
+        "description": "Standard child-resistant pocket lighters in high-visibility register counter trays.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": true,
+        "isNew": false
+      },
+      {
+        "id": "prd-16",
+        "categoryId": "cat-lighters",
+        "sku": "KT-LB-606",
+        "name": "Triple-Jet Butane Torch Displays",
+        "brand": "Assorted Metallic",
+        "packSize": "12 Torches / Box",
+        "description": "Refillable wind-resistant torch lighters built for high counter margins.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": true
+      },
+      {
+        "id": "prd-17",
+        "categoryId": "cat-lighters",
+        "sku": "KT-LB-610",
+        "name": "Refined Butane Fuel Canisters (300 ml)",
+        "brand": "High-Purity Formula",
+        "packSize": "12 Cans / Case",
+        "description": "Universal adapter cap butane fuel canisters compatible with standard refillable torches.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-18",
+        "categoryId": "cat-snacks-bevs",
+        "sku": "KT-SB-701",
+        "name": "Energy Shot Counter Displays (2 oz)",
+        "brand": "Fast-Turn Assortment",
+        "packSize": "12 Bottles / Display · 12 Displays / Case",
+        "description": "Compact checkout-lane energy shots in berry, grape, and extra-strength flavors.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": true,
+        "isNew": false
+      },
+      {
+        "id": "prd-19",
+        "categoryId": "cat-snacks-bevs",
+        "sku": "KT-SB-709",
+        "name": "Assorted Jerky, Nuts & Trail Packs",
+        "brand": "C-Store Snack Favorites",
+        "packSize": "12–24 Units / Peg Case",
+        "description": "Single-serve protein snacks and sweet-salty impulse bags ready for end-cap hooks.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      },
+      {
+        "id": "prd-20",
+        "categoryId": "cat-store-supplies",
+        "sku": "KT-CS-801",
+        "name": "Car Air Freshener Hanging Trees & Cans",
+        "brand": "Popular Scents",
+        "packSize": "24 Units / Display Box",
+        "description": "Register-side automotive scent packs stocked year-round for convenience traffic.",
+        "imageUrl": "",
+        "availability": "in_stock",
+        "featured": false,
+        "isNew": false
+      }
+    ],
+    "seo": {
+      "metaTitle": "K-Town Wholesale – Tennessee Tobacco, Vape & Store Supplier",
+      "metaDescription": "Licensed Tennessee wholesale distributor for tobacco, cigars, wraps, vapes, glass, lighters, snacks & store supplies. Browse catalog and visit our warehouse.",
+      "keywords": "Knoxville wholesale tobacco, Tennessee smoke shop distributor, cash and carry wholesale TN, convenience store supplier Tennessee, wholesale cigars wraps vapes",
+      "serviceArea": "Knoxville & East Tennessee",
+      "priceRange": "$$",
+      "openingHoursSchema": "Mo-Fr 08:30-18:00, Sa 09:00-16:00",
+      "ogImageUrl": "/assets/aistudio/logo_with_bgc_a8d20d7d.png"
+    },
+    "updatedAt": "2026-12-30T17:10:51.973Z"
+  },
+  "inquiries": [],
+  "adminCredential": null
+}

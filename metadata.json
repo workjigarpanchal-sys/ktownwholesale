@@ -1,0 +1,6 @@
+{
+  "name": "K-Town Wholesale",
+  "description": "Wholesale tobacco, vape, smoke shop, and convenience store supplier in Tennessee. Browse our in-store catalog, categories, services, and warehouse location.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
